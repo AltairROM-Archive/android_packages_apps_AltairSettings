@@ -19,6 +19,8 @@ package com.altair.settings.fragments;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.BatteryManager;
 import android.os.Bundle;
 import android.os.UserHandle;
 import android.provider.SearchIndexableResource;
@@ -77,6 +79,8 @@ public class CustomStatusBarSettings extends DashboardFragment implements
 
     private static final String NETWORK_TRAFFIC_SETTINGS = "network_traffic_settings";
 
+    private static final String ICON_BLACKLIST = "icon_blacklist";
+
     private Context mContext;
     private ContentResolver mResolver;
 
@@ -93,6 +97,8 @@ public class CustomStatusBarSettings extends DashboardFragment implements
 
     private PreferenceCategory mStatusBarBatteryCategory;
     private PreferenceCategory mStatusBarClockCategory;
+
+    private boolean mBatteryPresent;
 
     @Override
     protected int getPreferenceScreenResId() {
@@ -144,6 +150,10 @@ public class CustomStatusBarSettings extends DashboardFragment implements
         mStatusBarClock = findPreference(STATUS_BAR_CLOCK_STYLE);
         mStatusBarClock.setOnPreferenceChangeListener(this);
 
+        Intent intent = getBatteryIntent(getContext());
+        if (intent != null) {
+            mBatteryPresent = intent.getBooleanExtra(BatteryManager.EXTRA_PRESENT, true);
+        }
         mBatteryIcon = new StatusBarIcon(mContext, "battery");
         mStatusBarBatteryCategory = prefScreen.findPreference(CATEGORY_BATTERY);
 
@@ -170,6 +180,21 @@ public class CustomStatusBarSettings extends DashboardFragment implements
     @Override
     public void onResume() {
         super.onResume();
+
+        final String curIconBlacklist = Settings.Secure.getString(getContext().getContentResolver(),
+                ICON_BLACKLIST);
+        if (TextUtils.delimitedStringContains(curIconBlacklist, ',', "clock")) {
+            getPreferenceScreen().removePreference(mStatusBarClockCategory);
+        } else {
+            getPreferenceScreen().addPreference(mStatusBarClockCategory);
+        }
+
+        if (!mBatteryPresent ||
+                TextUtils.delimitedStringContains(curIconBlacklist, ',', "battery")) {
+            getPreferenceScreen().removePreference(mStatusBarBatteryCategory);
+        } else {
+            getPreferenceScreen().addPreference(mStatusBarBatteryCategory);
+        }
 
         if (DateFormat.is24HourFormat(getActivity())) {
             mStatusBarAmPm.setEnabled(false);
@@ -229,6 +254,12 @@ public class CustomStatusBarSettings extends DashboardFragment implements
 
     private void enableStatusBarBatteryDependents(int batteryIconStyle) {
         mStatusBarBatteryShowPercent.setEnabled(batteryIconStyle != STATUS_BAR_BATTERY_STYLE_TEXT);
+    }
+
+    /** Gets the latest sticky battery intent from the Android system. */
+    public static Intent getBatteryIntent(Context context) {
+        return context.registerReceiver(
+                /*receiver=*/ null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
     }
 
     private int getNetworkTrafficStatus() {
