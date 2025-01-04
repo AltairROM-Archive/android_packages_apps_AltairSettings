@@ -325,8 +325,6 @@
     <!-- Network -->
     <string name="status_bar_network_category">Network</string>
 
-    <string name="status_bar_data_wifi_activity_arrows_title">Mobile/wi-fi activity</string>
-    <string name="status_bar_data_wifi_activity_arrows_summary">Display arrows to indicate mobile/wi-fi data activity</string>
     <string name="status_bar_use_old_mobiletype_title">Use combined mobile signal</string>
     <string name="status_bar_use_old_mobiletype_summary">Show mobile type on top of the signal icon</string>
     <string name="status_bar_data_disabled_icon_title">Data disabled indicator</string>
